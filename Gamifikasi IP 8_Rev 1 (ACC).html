@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Leader yang Proaktif</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkspace: '#0b0f19',
+                        neonpink: '#ff007f',
+                        neonteal: '#00f3ff',
+                        neonpurple: '#b026ff',
+                        neonlime: '#39ff14',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Glowing & Grid styles for Gen Z Meta UI */
+        body {
+            background-color: #0b0f19;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(255, 0, 127, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(0, 243, 255, 0.15) 0px, transparent 50%),
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 20px 20px, 20px 20px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .neon-border {
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+            border: 1px solid rgba(0, 243, 255, 0.5);
+        }
+
+        .neon-border-pink {
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.3);
+            border: 1px solid rgba(255, 0, 127, 0.5);
+        }
+
+        .neon-text-teal {
+            text-shadow: 0 0 8px rgba(0, 243, 255, 0.6);
+        }
+
+        .neon-text-pink {
+            text-shadow: 0 0 8px rgba(255, 0, 127, 0.6);
+        }
+
+        /* Responsive SVG container */
+        #svg-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ff007f;
+            border-radius: 3px;
+        }
+
+        /* Card transition states */
+        .dot-card {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .dot-card.active-selected {
+            border-color: #00f3ff;
+            background-color: rgba(0, 243, 255, 0.15);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.4);
+            transform: scale(1.01);
+        }
+
+        .dot-card.correct-match {
+            border-color: #39ff14;
+            background-color: rgba(57, 255, 20, 0.1);
+            box-shadow: 0 0 15px rgba(57, 255, 20, 0.3);
+            pointer-events: none;
+        }
+
+        .dot-card.wrong-match {
+            border-color: #ff007f;
+            background-color: rgba(255, 0, 127, 0.15);
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.4);
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col items-center justify-start py-6 px-4 select-none">
+
+    <!-- GAME MASTER WRAPPER -->
+    <div class="w-full max-w-5xl bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 md:p-6 shadow-2xl relative overflow-hidden backdrop-blur-md">
+        
+        <!-- AUDIO CONTROL PANEL (GLOBAL) -->
+        <div class="absolute top-4 right-2 md:right-4 flex items-center z-50">
+            <button id="btn-audio" onclick="toggleMusic()" class="p-2 rounded-full bg-slate-800 border border-slate-600 text-slate-300 hover:text-white transition active:scale-95 focus:outline-none" title="Mute/Unmute BGM">
+                <svg id="audio-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .9-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+            </button>
+        </div>
+
+        <!-- 1. THE GATEWAY & MISSION BRIEFING SCREEN -->
+        <div id="screen-gateway" class="space-y-6">
+            <div class="text-center py-6">
+                <h1 class="text-3xl md:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-neonteal via-neonpurple to-neonpink uppercase">
+                    Leader yang Proaktif
+                </h1>
+                <div class="w-24 h-1 bg-gradient-to-r from-neonteal to-neonpink mx-auto mt-4 rounded-full"></div>
+            </div>
+
+            <!-- HOOK (WHY) -->
+            <div class="bg-slate-800/60 border-l-4 border-neonpink p-4 rounded-r-lg">
+                <p class="text-sm md:text-base italic text-slate-300">
+                    "Apakah Anda seorang <b>Leader Sejati</b> yang siap memberikan pelampung pendampingan nyata, atau sekadar <b>pemberi instruksi</b> yang hobi berteriak dari pinggir kolam saat tim sedang tenggelam?"
+                </p>
+            </div>
+
+            <!-- INPUT DATA -->
+            <div class="max-w-md mx-auto space-y-4 py-4">
+                <div>
+                    <label class="block text-xs font-mono text-neonteal uppercase tracking-wider mb-2">Nama Pemimpin Proaktif:</label>
+                    <input type="text" id="leader-name" placeholder="Ketik namamu di sini..." class="w-full bg-slate-950 border border-slate-700 focus:border-neonteal rounded-lg px-4 py-3 text-white outline-none font-semibold transition placeholder-slate-600 focus:ring-1 focus:ring-neonteal text-center">
+                    <p id="name-warning" class="text-xs text-neonpink mt-1 hidden font-mono">⚠️ Harap masukkan nama terlebih dahulu!</p>
+                </div>
+                <button onclick="submitGateway()" class="w-full py-4 bg-gradient-to-r from-neonteal to-neonpurple hover:from-neonteal hover:to-neonpink text-slate-950 font-black tracking-wider rounded-xl uppercase shadow-lg transform transition hover:-translate-y-1 active:translate-y-0 text-sm md:text-base">
+                    Masuk Ruang Briefing ⚡
+                </button>
+            </div>
+
+            <!-- FOOTER BRANDING -->
+            <div class="text-center text-xs text-slate-500 font-mono pt-4 border-t border-slate-800">
+                Education & Training Dept. © 2026
+            </div>
+        </div>
+
+        <!-- 2. MISSION BRIEFING SCREEN (INSTRUCTION & TUTORIAL) -->
+        <div id="screen-briefing" class="space-y-6 hidden">
+            <div class="flex items-center gap-3 border-b border-slate-800 pb-4">
+                <div class="w-10 h-10 rounded-full bg-neonteal/10 border border-neonteal/30 flex items-center justify-center text-neonteal text-xl">ℹ️</div>
+                <div>
+                    <h3 class="text-lg font-bold text-white uppercase tracking-wider">Mission Objective & Rules</h3>
+                    <p class="text-xs text-slate-400">Pahami misi Anda sebelum turun langsung mendampingi tim.</p>
+                </div>
+            </div>
+
+            <div class="space-y-4 text-slate-300 text-sm md:text-base leading-relaxed">
+                <p>Halo, <span id="player-greeting" class="font-bold text-neonteal">Leader</span>! Sinyal kesulitan di lapangan jarang berupa pengakuan langsung. Yang tampak hanyalah gejala penurunan produktivitas atau revisi berulang.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-3 font-mono text-xs">
+                    <div class="bg-slate-950/80 p-3 border border-slate-800 rounded-lg">
+                        <span class="text-neonpink block mb-1">STEP 1: DETEKSI</span>
+                        Klik satu <b>Sinyal Masalah</b> yang muncul di kolom kiri.
+                    </div>
+                    <div class="bg-slate-950/80 p-3 border border-slate-800 rounded-lg">
+                        <span class="text-neonlime block mb-1">STEP 2: EMPOWER</span>
+                        Hubungkan ke kolom kanan: Tentukan <b>Solusi Proaktif</b> yang tepat.
+                    </div>
+                </div>
+
+                <div class="bg-slate-950/40 p-4 border border-slate-800 rounded-lg space-y-2">
+                    <h4 class="text-xs font-mono text-yellow-500 uppercase tracking-wider">⚠️ Rules & Challenges:</h4>
+                    <ul class="list-disc pl-5 space-y-1 text-xs text-slate-400">
+                        <!-- Updated 10 cases to 5 cases -->
+                        <li>Ada <b>5 Kasus Lapangan</b> yang disajikan langsung dalam 1 halaman secara bersamaan.</li>
+                        <li>Hubungkan seluruh pasangan masalah dan tindakan dengan tepat.</li>
+                        <li>Jawaban Benar berturut-turut memberikan bonus skor!</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="pt-4">
+                <button onclick="startGame()" class="w-full py-4 bg-gradient-to-r from-neonlime to-neonteal text-slate-950 font-black tracking-wider rounded-xl uppercase shadow-lg transform transition hover:-translate-y-1 active:translate-y-0 text-center">
+                    Mulai Operasi Pendampingan 🚀
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. CORE EXECUTION: GAMEPLAY GRID -->
+        <div id="screen-gameplay" class="space-y-4 hidden">
+            <!-- HUD / PANEL STATUS -->
+            <div class="grid grid-cols-3 gap-3 bg-slate-950/80 p-4 rounded-xl border border-slate-800 text-center">
+                <div class="py-1 border-r border-slate-800">
+                    <span class="block text-[10px] font-mono text-slate-500 uppercase">Leader</span>
+                    <span id="hud-name" class="font-bold text-white text-sm md:text-base truncate block px-2">Nama</span>
+                </div>
+                <div class="py-1 border-r border-slate-800">
+                    <span class="block text-[10px] font-mono text-slate-500 uppercase">Empowerment Score</span>
+                    <span id="hud-score" class="font-black text-neonlime text-lg md:text-xl">0%</span>
+                </div>
+                <div class="py-1">
+                    <span class="block text-[10px] font-mono text-slate-500 uppercase">Level Lencana</span>
+                    <span id="hud-badge" class="font-bold text-neonteal text-xs md:text-sm">Rookie Leader</span>
+                </div>
+            </div>
+
+            <!-- LEVEL & PROGRESS BAR -->
+            <div class="space-y-1">
+                <div class="flex justify-between items-center text-xs font-mono">
+                    <span class="text-slate-400">Fase Pengerjaan: <span id="current-phase-name" class="text-neonteal">SIMULASI UTAMA</span></span>
+                    <!-- Updated out of 10 to 5 -->
+                    <span class="text-slate-400"><span id="solved-count">0</span> / 5 Kasus</span>
+                </div>
+                <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden p-[2px] border border-slate-800">
+                    <div id="progress-bar-fill" class="w-0 h-full bg-gradient-to-r from-neonteal via-neonpurple to-neonpink rounded-full transition-all duration-300"></div>
+                </div>
+            </div>
+
+            <!-- TOOLTIP & HINT -->
+            <div class="bg-slate-950/40 border border-slate-800 rounded-lg p-3 text-center flex flex-col justify-center items-center relative">
+                <span id="game-tip" class="text-xs md:text-sm text-slate-300 leading-relaxed font-medium">💡 Klik satu <b>Sinyal Masalah (Kolom Kiri)</b> untuk memulai deteksi hubungan anggota tim.</span>
+                <span id="active-sequence" class="text-[10px] font-mono text-neonpurple uppercase mt-1 tracking-widest hidden">Sinyal Aktif &rarr; Mencari Solusi</span>
+            </div>
+
+            <!-- THE CORE BOARD GRID -->
+            <div class="relative overflow-x-auto pb-4 pt-2" id="board-container">
+                <div class="board-wrapper relative min-w-[720px] md:min-w-0" id="game-board">
+                    <!-- SVG Layer untuk menarik garis dinamis -->
+                    <svg id="svg-canvas"></svg>
+
+                    <div class="grid grid-cols-2 gap-6 md:gap-12 relative z-30 p-2">
+                        <!-- KOLOM 1: MASALAH -->
+                        <div class="space-y-4">
+                            <div class="text-center py-2 bg-slate-950/90 border border-slate-800 rounded-lg text-xs font-mono tracking-wider text-neonpink uppercase shadow-sm">
+                                1. Sinyal Masalah
+                            </div>
+                            <div id="col-signal" class="space-y-4">
+                                <!-- Generated Dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- KOLOM 2: SOLUSI -->
+                        <div class="space-y-4">
+                            <div class="text-center py-2 bg-slate-950/90 border border-slate-800 rounded-lg text-xs font-mono tracking-wider text-neonlime uppercase shadow-sm">
+                                2. Solusi Proaktif
+                            </div>
+                            <div id="col-intervention" class="space-y-4">
+                                <!-- Generated Dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FEEDBACK TOAST / FEEDBACK AREA -->
+            <div id="feedback-panel" class="hidden transform transition duration-300 p-4 rounded-xl border text-sm space-y-2">
+                <div class="flex items-center gap-2">
+                    <span id="feedback-icon" class="text-xl"></span>
+                    <span id="feedback-title" class="font-black uppercase tracking-wider text-xs"></span>
+                </div>
+                <p id="feedback-text" class="text-slate-300 leading-relaxed text-xs md:text-sm"></p>
+            </div>
+        </div>
+
+        <!-- 4. POST-ACTION DEBRIEF (GAME RESULT & REINFORCEMENT) -->
+        <div id="screen-debrief" class="space-y-6 hidden text-center">
+            <div class="py-4">
+                <div id="debrief-badge-container" class="w-24 h-24 mx-auto mb-4 flex items-center justify-center rounded-full bg-gradient-to-tr from-neonteal to-neonpink p-1 animate-pulse">
+                    <div class="w-full h-full bg-slate-950 rounded-full flex items-center justify-center text-4xl" id="debrief-badge-icon">🎖️</div>
+                </div>
+                <h2 class="text-3xl font-black tracking-tight text-white uppercase" id="debrief-headline">MISI SELESAI</h2>
+                <p class="text-slate-400 text-sm mt-1">Laporan Penilaian Kepemimpinan Proaktif <span id="debrief-name" class="text-neonteal font-bold"></span></p>
+            </div>
+
+            <!-- STATISTIK AKHIR -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-xl mx-auto">
+                <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 text-center">
+                    <span class="block text-xs text-slate-500 font-mono uppercase">Empowerment Score</span>
+                    <span id="debrief-score" class="text-3xl font-black text-neonlime">100%</span>
+                </div>
+                <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 text-center">
+                    <span class="block text-xs text-slate-500 font-mono uppercase">Gelar Kepemimpinan</span>
+                    <span id="debrief-title-badge" class="text-sm font-black text-neonpink uppercase block mt-2">Master Champion</span>
+                </div>
+            </div>
+
+            <!-- STATUS REINFORCEMENT -->
+            <div class="bg-slate-950/50 border border-slate-800 p-5 rounded-xl max-w-2xl mx-auto space-y-2 text-left">
+                <h4 class="text-sm font-mono text-neonpink uppercase tracking-wider">💡 Penjelasan Akhir Simulasi:</h4>
+                <p id="debrief-reinforcement" class="text-xs md:text-sm text-slate-300 leading-relaxed"></p>
+            </div>
+
+            <!-- TIMELINE RINGKASAN JAWABAN -->
+            <div class="max-w-2xl mx-auto text-left space-y-2">
+                <h4 class="text-xs font-mono text-slate-400 uppercase tracking-widest">Daftar Penjelasan Masalah & Solusi</h4>
+                <div class="max-h-64 overflow-y-auto border border-slate-800 bg-slate-950/80 rounded-lg p-3 space-y-3" id="debrief-summary-list">
+                    <!-- Dinamis -->
+                </div>
+            </div>
+
+            <!-- CONTROLS -->
+            <div class="flex flex-col md:flex-row gap-3 justify-center max-w-md mx-auto pt-4">
+                <button onclick="restartGame()" class="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-lg border border-slate-600 transition uppercase tracking-wide text-xs md:text-sm">
+                    Ulangi Simulasi 🔄
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- AUDIO SCRIPT (Web Audio API) -->
+    <script>
+        let audioCtx = null;
+        let isMuted = true;
+        let bgmInterval = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSoundClick() {
+            if (isMuted) return;
+            initAudio();
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        function playSoundSuccess() {
+            if (isMuted) return;
+            initAudio();
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+            osc.frequency.setValueAtTime(554.37, audioCtx.currentTime + 0.08);
+            osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.16);
+            osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.24);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.4);
+        }
+
+        function playSoundWrong() {
+            if (isMuted) return;
+            initAudio();
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(80, audioCtx.currentTime + 0.25);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.3);
+        }
+
+        function playSoundLevelUp() {
+            if (isMuted) return;
+            initAudio();
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.4);
+            gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.5);
+        }
+
+        function startSynthBGM() {
+            initAudio();
+            if (bgmInterval) clearInterval(bgmInterval);
+            const chordProgression = [
+                [110, 137.5, 165], [110, 137.5, 165], [130.81, 164.81, 196], [98, 123.47, 146.83]
+            ];
+            let bar = 0;
+            bgmInterval = setInterval(() => {
+                if (isMuted) return;
+                let time = audioCtx.currentTime;
+                let chord = chordProgression[bar % chordProgression.length];
+                chord.forEach((freq, i) => {
+                    let osc = audioCtx.createOscillator();
+                    let gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq * 2, time + (i * 0.15));
+                    gain.gain.setValueAtTime(0.04, time + (i * 0.15));
+                    gain.gain.exponentialRampToValueAtTime(0.001, time + (i * 0.15) + 0.4);
+                    osc.start(time + (i * 0.15));
+                    osc.stop(time + (i * 0.15) + 0.4);
+                });
+                bar++;
+            }, 600);
+        }
+
+        function stopSynthBGM() {
+            if (bgmInterval) {
+                clearInterval(bgmInterval);
+                bgmInterval = null;
+            }
+        }
+
+        function toggleMusic() {
+            initAudio();
+            isMuted = !isMuted;
+            const icon = document.getElementById('audio-icon');
+            if (isMuted) {
+                icon.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .9-1.077 1.337-1.707.707L5.586 15z"></path></svg>';
+                stopSynthBGM();
+            } else {
+                icon.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .9-1.077 1.337-1.707.707L5.586 15z"></path></svg>';
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                startSynthBGM();
+            }
+        }
+    </script>
+
+    <!-- CORE GAMEPLAY LOGIC SCRIPT -->
+    <script>
+        // Data diubah menjadi 5 soal mewakili level Mudah, Sedang, Sulit
+        const allQuestions = [
+            {
+                id: 1, // Mudah
+                signal: "Staf DC berulang kali salah menaruh kelompok barang promosi baru di rak penyimpanan reguler.",
+                intervention: "Tempelkan panduan visual (cheat sheet/checklist) yang kontras langsung di dekat area rak klasifikasi produk.",
+                feedback: "Sangat Cocok! Kesalahan berulang akibat klasifikasi struktural merupakan masalah acuan. Penyediaan alat bantu visual di area kerja adalah langkah taktis melepaskan hambatan sirkulasi.",
+                benefit: "Meringankan beban memori kerja staf melalui alat bantu visual di lapangan."
+            },
+            {
+                id: 2, // Sedang
+                signal: "Staf kasir sering melakukan kesalahan transaksi revisi (void) berulang, meskipun sudah membaca PDF pedoman.",
+                intervention: "Tarik kursi ke sebelah kasir, lakukan side-by-side shadowing (pendampingan langsung) 15 menit agar dia merasa aman.",
+                feedback: "Hebat! Paham teori dokumen tetapi kaku dalam eksekusi riil merupakan gejala klasik tantangan kecemasan motorik. Langkah shadowing langsung menstabilkan mentalnya.",
+                benefit: "Membangun ketenangan eksekusi di bawah tekanan antrean."
+            },
+            {
+                id: 3, // Sedang
+                signal: "Staf baru mengangguk paham saat diberi arahan kerja lisan, namun hasil kerjanya menyimpang jauh dari standar.",
+                intervention: "Minta staf baru menjelaskan kembali instruksi dengan bahasanya sendiri, lalu dampingi aksi pertamanya.",
+                feedback: "Benar! Sikap mengangguk sering kali merupakan kamuflase rasa cemas. Verifikasi pemahaman dengan meminta mereka merumuskan kembali instruksinya sebelum eksekusi.",
+                benefit: "Memastikan sinkronisasi persepsi operasional sebelum tindakan salah dimulai."
+            },
+            {
+                id: 4, // Sulit
+                signal: "Staf senior menolak menggunakan sistem pelaporan digital baru dan memilih cara lama (kertas manual).",
+                intervention: "Lakukan diskusi 1-on-1, tunjukkan demonstrasi perbandingan efisiensi waktu kerja antara manual vs digital.",
+                feedback: "Hebat! Penolakan pasif sering kali disebabkan oleh ketidaktahuan akan nilai efisiensi bagi kemudahan kerjanya sendiri. Dialog personal meruntuhkan resistansi.",
+                benefit: "Meningkatkan kesadaran urgensi pembaruan metode kerja."
+            },
+            {
+                id: 5, // Sulit
+                signal: "Tim logistik selalu menunggu instruksi detail dari Anda sebelum mulai memindahkan barang sirkulasi.",
+                intervention: "Berikan batas wewenang mandiri secara bertahap, dukung keputusan logis mereka tanpa penghakiman instan.",
+                feedback: "Tepat! Ketergantungan ekstrem adalah isu inisiatif yang dihambat oleh rasa takut disalahkan. Memberikan ruang aman psikologis memupuk kemandirian bertindak.",
+                benefit: "Melahirkan kemandirian tim tanpa harus didikte setiap saat."
+            }
+        ];
+
+        let playerName = "";
+        let currentQuestions = [];
+        let score = 0;
+        let streak = 0;
+        let solvedCount = 0;
+        let selectedSignalId = null;
+        let selectedInterventionId = null;
+
+        const badges = [
+            { threshold: 0, title: "Rookie Detector 🔍", icon: "🔍" },
+            { threshold: 40, title: "Proactive Anchor ⚓", icon: "⚓" },
+            { threshold: 80, title: "Broad-Based Empowerer ⚡", icon: "⚡" },
+            { threshold: 100, title: "Master Bottleneck Breaker 🏆", icon: "🏆" }
+        ];
+
+        function submitGateway() {
+            playSoundClick();
+            const nameInput = document.getElementById('leader-name');
+            playerName = nameInput.value.trim();
+            
+            if (playerName === "") {
+                document.getElementById('name-warning').classList.remove('hidden');
+                return;
+            }
+            
+            document.getElementById('name-warning').classList.add('hidden');
+            document.getElementById('screen-gateway').classList.add('hidden');
+            document.getElementById('screen-briefing').classList.remove('hidden');
+            document.getElementById('player-greeting').innerText = playerName;
+        }
+
+        function startGame() {
+            playSoundClick();
+            document.getElementById('screen-briefing').classList.add('hidden');
+            document.getElementById('screen-gameplay').classList.remove('hidden');
+            
+            document.getElementById('hud-name').innerText = playerName;
+            
+            score = 0;
+            streak = 0;
+            solvedCount = 0;
+            selectedSignalId = null;
+            selectedInterventionId = null;
+            
+            // Masukkan seluruh 5 soal sekaligus
+            currentQuestions = allQuestions.map(q => ({...q, resolved: false}));
+
+            renderCurrentSet();
+            updateHUD();
+            
+            window.addEventListener('resize', updateLines);
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function renderCurrentSet() {
+            const colSignal = document.getElementById('col-signal');
+            const colInter = document.getElementById('col-intervention');
+            const canvas = document.getElementById('svg-canvas');
+
+            canvas.innerHTML = '';
+            colSignal.innerHTML = '';
+            colInter.innerHTML = '';
+
+            // Mengacak urutan penempatan kiri dan kanan secara independen agar menantang
+            const shuffledSignals = shuffleArray([...currentQuestions]);
+            const shuffledInterventions = shuffleArray([...currentQuestions]);
+
+            // Render Kartu Sinyal Masalah
+            shuffledSignals.forEach(item => {
+                const isResolved = item.resolved;
+                const cardStateClass = isResolved ? 'correct-match' : 'bg-slate-950/80 hover:bg-slate-900 border-slate-800';
+                const dotBgColor = isResolved ? '#39ff14' : '#475569';
+                
+                colSignal.innerHTML += `
+                    <div id="sig-${item.id}" onclick="clickCard('signal', ${item.id})" class="dot-card border p-3 rounded-lg text-xs cursor-pointer relative pr-10 flex items-center min-h-[76px] shadow-md select-none ${cardStateClass}">
+                        <span>${item.signal}</span>
+                        <div class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border border-slate-700 bg-slate-900 flex items-center justify-center z-10">
+                            <div class="w-1.5 h-1.5 rounded-full transition-colors duration-150" style="background-color: ${dotBgColor}" id="sig-dot-${item.id}"></div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Render Kartu Solusi Proaktif
+            shuffledInterventions.forEach(item => {
+                const isResolved = item.resolved;
+                const cardStateClass = isResolved ? 'correct-match' : 'bg-slate-950/80 hover:bg-slate-900 border-slate-800';
+                const dotBgColor = isResolved ? '#39ff14' : '#475569';
+
+                colInter.innerHTML += `
+                    <div id="int-${item.id}" onclick="clickCard('intervention', ${item.id})" class="dot-card border p-3 rounded-lg text-xs cursor-pointer relative pl-10 flex items-center min-h-[76px] shadow-md select-none ${cardStateClass}">
+                        <div class="absolute left-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border border-slate-700 bg-slate-900 flex items-center justify-center z-10">
+                            <div class="w-1.5 h-1.5 rounded-full transition-colors duration-150" style="background-color: ${dotBgColor}" id="int-dot-${item.id}"></div>
+                        </div>
+                        <span>${item.intervention}</span>
+                    </div>
+                `;
+            });
+
+            setTimeout(updateLines, 100);
+        }
+
+        function clickCard(type, id) {
+            const target = currentQuestions.find(q => q.id === id);
+            if (!target || target.resolved) return;
+            
+            playSoundClick();
+
+            if (type === 'signal') {
+                if (selectedSignalId) {
+                    const prevDot = document.getElementById(`sig-dot-${selectedSignalId}`);
+                    const prevCard = document.getElementById(`sig-${selectedSignalId}`);
+                    if (prevCard && !prevCard.classList.contains('correct-match')) {
+                        prevCard.classList.remove('active-selected');
+                        if (prevDot) prevDot.style.backgroundColor = '#475569';
+                    }
+                }
+                selectedSignalId = id;
+                document.getElementById(`sig-${id}`).classList.add('active-selected');
+                document.getElementById(`sig-dot-${id}`).style.backgroundColor = '#00f3ff';
+                
+                showTip("⚡ Masalah Terpilih! Sekarang, hubungkan ke kolom kanan: <b>Pilih Solusi Proaktif</b>.", "intervention");
+            } 
+            else if (type === 'intervention') {
+                if (!selectedSignalId) {
+                    showTip("⚠️ Masalah Belum Dipilih! Klik satu <b>Sinyal Masalah</b> di kolom kiri terlebih dahulu.", "error");
+                    return;
+                }
+                selectedInterventionId = id;
+                document.getElementById(`int-${id}`).classList.add('active-selected');
+                document.getElementById(`int-dot-${id}`).style.backgroundColor = '#00f3ff';
+
+                evaluateMatch();
+            }
+
+            updateLines();
+        }
+
+        function showTip(text, currentStep) {
+            const tipEl = document.getElementById('game-tip');
+            const seqEl = document.getElementById('active-sequence');
+            tipEl.innerHTML = text;
+
+            if (currentStep === "intervention") {
+                seqEl.innerHTML = "Masalah Terpilih &rarr; Menunggu Penentuan Solusi";
+                seqEl.classList.remove('hidden');
+                seqEl.style.color = '#00f3ff';
+            } else if (currentStep === "error") {
+                seqEl.innerText = "Koneksi Terputus";
+                seqEl.style.color = '#ff007f';
+            } else {
+                seqEl.classList.add('hidden');
+            }
+        }
+
+        function updateLines() {
+            const canvas = document.getElementById('svg-canvas');
+            if (!canvas) return;
+            canvas.innerHTML = '';
+
+            // 1. Gambar Garis Hubung Sementara / Aktif
+            if (selectedSignalId && selectedInterventionId) {
+                const dot1 = document.getElementById(`sig-dot-${selectedSignalId}`);
+                const dot2 = document.getElementById(`int-dot-${selectedInterventionId}`);
+                if (dot1 && dot2) {
+                    drawSvgLine(dot1, dot2, '#00f3ff', true);
+                }
+            }
+
+            // 2. Gambar Garis Permanen untuk Pasangan yang Sudah Benar
+            currentQuestions.forEach(q => {
+                if (q.resolved) {
+                    const dot1 = document.getElementById(`sig-dot-${q.id}`);
+                    const dot2 = document.getElementById(`int-dot-${q.id}`);
+                    if (dot1 && dot2) {
+                        drawSvgLine(dot1, dot2, '#39ff14', false);
+                    }
+                }
+            });
+        }
+
+        function drawSvgLine(el1, el2, color, isDashed = false) {
+            const canvas = document.getElementById('svg-canvas');
+            const canvasRect = canvas.getBoundingClientRect();
+
+            const rect1 = el1.getBoundingClientRect();
+            const rect2 = el2.getBoundingClientRect();
+
+            const x1 = rect1.left + (rect1.width / 2) - canvasRect.left;
+            const y1 = rect1.top + (rect1.height / 2) - canvasRect.top;
+            const x2 = rect2.left + (rect2.width / 2) - canvasRect.left;
+            const y2 = rect2.top + (rect2.height / 2) - canvasRect.top;
+
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            line.setAttribute("x1", x1);
+            line.setAttribute("y1", y1);
+            line.setAttribute("x2", x2);
+            line.setAttribute("y2", y2);
+            line.setAttribute("stroke", color);
+            line.setAttribute("stroke-width", "3");
+            line.setAttribute("stroke-linecap", "round");
+            
+            if (isDashed) {
+                line.setAttribute("stroke-dasharray", "4,4");
+                line.setAttribute("class", "animate-pulse");
+            }
+
+            canvas.appendChild(line);
+        }
+
+        function evaluateMatch() {
+            const isCorrect = (selectedSignalId === selectedInterventionId);
+            const feedbackPanel = document.getElementById('feedback-panel');
+            
+            const cardSig = document.getElementById(`sig-${selectedSignalId}`);
+            const cardInt = document.getElementById(`int-${selectedInterventionId}`);
+
+            feedbackPanel.classList.remove('hidden');
+
+            if (isCorrect) {
+                playSoundSuccess();
+                streak++;
+                score += 20; // 5 soal = masing-masing menyumbang 20 skor
+                solvedCount++;
+                
+                const matchedQuestion = currentQuestions.find(q => q.id === selectedSignalId);
+                matchedQuestion.resolved = true;
+
+                cardSig.className = 'dot-card correct-match border border-slate-800 p-3 rounded-lg text-xs relative pr-10 flex items-center min-h-[76px] shadow-md';
+                cardInt.className = 'dot-card correct-match border border-slate-800 p-3 rounded-lg text-xs relative pl-10 flex items-center min-h-[76px] shadow-md';
+
+                document.getElementById(`sig-dot-${selectedSignalId}`).style.backgroundColor = '#39ff14';
+                document.getElementById(`int-dot-${selectedInterventionId}`).style.backgroundColor = '#39ff14';
+
+                feedbackPanel.className = "p-4 rounded-xl border border-neonlime bg-neonlime/10 text-sm space-y-2 text-slate-100";
+                document.getElementById('feedback-icon').innerText = "🏆";
+                document.getElementById('feedback-title').innerText = `KEPUTUSAN TEPAT! (STREAK: ${streak}🔥)`;
+                document.getElementById('feedback-text').innerHTML = matchedQuestion.feedback;
+
+                selectedSignalId = null;
+                selectedInterventionId = null;
+
+                // Batas berubah dari 10 menjadi 5
+                if (solvedCount === 5) {
+                    setTimeout(() => {
+                        endGame();
+                    }, 3000);
+                } else {
+                    setTimeout(() => {
+                        feedbackPanel.classList.add('hidden');
+                        showTip("💡 Klik satu <b>Sinyal Masalah (Kolom Kiri)</b> untuk melanjutkan deteksi hubungan.", "start");
+                        updateLines();
+                    }, 3000);
+                }
+
+            } else {
+                playSoundWrong();
+                streak = 0;
+
+                cardSig.classList.add('wrong-match');
+                cardInt.classList.add('wrong-match');
+
+                feedbackPanel.className = "p-4 rounded-xl border border-neonpink bg-neonpink/10 text-sm space-y-2 text-slate-100";
+                document.getElementById('feedback-icon').innerText = "⚠️";
+                document.getElementById('feedback-title').innerText = "HUBUNGAN KURANG TEPAT!";
+                document.getElementById('feedback-text').innerHTML = "Tindakan proaktif yang dipilih belum menyelesaikan akar permasalahan esensial pada kasus ini. Silakan coba kembali.";
+
+                const tempSigId = selectedSignalId;
+                const tempIntId = selectedInterventionId;
+
+                setTimeout(() => {
+                    const cSig = document.getElementById(`sig-${tempSigId}`);
+                    const cInt = document.getElementById(`int-${tempIntId}`);
+                    
+                    if (cSig && !cSig.classList.contains('correct-match')) {
+                        cSig.classList.remove('wrong-match', 'active-selected');
+                        document.getElementById(`sig-dot-${tempSigId}`).style.backgroundColor = '#475569';
+                    }
+                    if (cInt && !cInt.classList.contains('correct-match')) {
+                        cInt.classList.remove('wrong-match', 'active-selected');
+                        document.getElementById(`int-dot-${tempIntId}`).style.backgroundColor = '#475569';
+                    }
+
+                    if (selectedSignalId === tempSigId) selectedSignalId = null;
+                    if (selectedInterventionId === tempIntId) selectedInterventionId = null;
+                    
+                    feedbackPanel.classList.add('hidden');
+                    showTip("💡 Klik satu <b>Sinyal Masalah (Kolom Kiri)</b> untuk mendeteksi ulang hubungan.", "start");
+                    updateLines();
+                }, 2000);
+            }
+
+            updateHUD();
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-score').innerText = `${score}%`;
+            document.getElementById('solved-count').innerText = solvedCount;
+            
+            // Perhitungan progress disesuaikan untuk 5 kasus
+            const progressPct = (solvedCount / 5) * 100;
+            document.getElementById('progress-bar-fill').style.width = `${progressPct}%`;
+
+            let currentBadge = badges[0];
+            badges.forEach(b => {
+                if (progressPct >= b.threshold) {
+                    currentBadge = b;
+                }
+            });
+
+            const hudBadge = document.getElementById('hud-badge');
+            if (hudBadge.innerText !== currentBadge.title) {
+                hudBadge.innerText = currentBadge.title;
+                hudBadge.classList.add('animate-bounce');
+                setTimeout(() => hudBadge.classList.remove('animate-bounce'), 1000);
+                playSoundLevelUp();
+            }
+        }
+
+        function endGame() {
+            window.removeEventListener('resize', updateLines);
+            document.getElementById('screen-gameplay').classList.add('hidden');
+            document.getElementById('screen-debrief').classList.remove('hidden');
+
+            document.getElementById('debrief-name').innerText = playerName;
+            document.getElementById('debrief-score').innerText = `${score}%`;
+
+            let finalBadge = badges[0];
+            badges.forEach(b => {
+                if (score >= b.threshold) {
+                    finalBadge = b;
+                }
+            });
+
+            document.getElementById('debrief-badge-icon').innerText = finalBadge.icon;
+            document.getElementById('debrief-title-badge').innerText = finalBadge.title;
+
+            const headlineEl = document.getElementById('debrief-headline');
+            const reinforceEl = document.getElementById('debrief-reinforcement');
+
+            headlineEl.innerText = "MISI EMPOWERMENT BERHASIL! 🏆";
+            headlineEl.className = "text-3xl font-black text-neonlime uppercase tracking-wide";
+            reinforceEl.innerHTML = `
+                <b>Selamat, Pemimpin Legendaris!</b> Anda berhasil membuktikan kemampuan analisis yang tajam dalam memetakan hambatan operasional tim di lapangan. 
+                Melalui tindakan taktis yang responsif seperti pelaksanaan shadowing langsung, penyediaan panduan visual berupa cheat sheet, serta integrasi micro-briefing berkala, Anda telah melahirkan ekosistem kerja mandiri yang solid. Terapkan konsistensi pola kepemimpinan proaktif ini secara nyata pada unit kerja Anda!
+            `;
+
+            const summaryList = document.getElementById('debrief-summary-list');
+            summaryList.innerHTML = "";
+
+            allQuestions.forEach((q, idx) => {
+                const isResolved = currentQuestions.find(cq => cq.id === q.id).resolved;
+                const statusLabel = isResolved ? "✅ BENAR" : "❌ BELUM SELESAI";
+                const badgeColor = isResolved ? "text-neonlime" : "text-neonpink";
+                
+                summaryList.innerHTML += `
+                    <div class="border-b border-slate-800 pb-3 text-xs space-y-1">
+                        <div class="flex justify-between font-mono">
+                            <span class="text-slate-500">Studi Kasus #${idx + 1}</span>
+                            <span class="${badgeColor} font-bold">${statusLabel}</span>
+                        </div>
+                        <p class="text-slate-300"><b>Masalah:</b> ${q.signal}</p>
+                        <p class="text-slate-400"><b>Solusi Proaktif:</b> ${q.intervention}</p>
+                        <p class="text-slate-500 italic mt-1"><b>Dampak Positif:</b> ${q.benefit}</p>
+                    </div>
+                `;
+            });
+        }
+
+        function restartGame() {
+            playSoundClick();
+            document.getElementById('screen-debrief').classList.add('hidden');
+            document.getElementById('screen-gateway').classList.remove('hidden');
+            document.getElementById('leader-name').value = playerName;
+        }
+    </script>
+</body>
+</html>
